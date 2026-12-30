@@ -29,9 +29,10 @@ aleatório, de uso único e associado ao Discord que executou o comando.
 
 ## Configuração do Vercel
 
-O projeto inclui `api/[...path].js`, que encaminha as rotas da API ao bot.
-Configure a variável de ambiente **server-side** `LINKING_API_ORIGIN` com a
-origem HTTPS do túnel, sem caminho adicional, por exemplo:
+O projeto inclui funções para as rotas `/api/*`, que encaminham as chamadas ao
+bot por meio do proxy em `lib/linking_proxy.js`. Configure a variável de
+ambiente **server-side** `LINKING_API_ORIGIN` com a origem HTTPS do túnel, sem
+caminho adicional, por exemplo:
 
 ```text
 https://nome-do-tunel.example
