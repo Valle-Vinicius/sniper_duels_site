@@ -68,6 +68,7 @@ const introContent = {
 };
 
 function showStep(step) {
+  document.body.classList.toggle("verification-mode", step === 2);
   loginPanel.hidden = step !== 0;
   loadingPanel.hidden = step !== "loading";
   offlinePanel.hidden = step !== "offline";
