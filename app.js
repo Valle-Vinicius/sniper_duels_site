@@ -16,7 +16,6 @@ const verifyButton = document.querySelector("#simulate-continue");
 const copyButton = document.querySelector("#copy-code");
 let toastTimeout;
 let linkAttempt = null;
-let linkedAccount = null;
 
 const introContent = {
   1: {
@@ -58,9 +57,10 @@ function showStep(step) {
 
   if (step === 0) {
     document.querySelector("#intro-kicker").textContent = "CONTA E SEGURANÇA";
-    document.querySelector("#intro-title").innerHTML = "Seu perfil.<br><span>Seu progresso.</span>";
+    document.querySelector("#intro-title").innerHTML =
+      "Link inválido.<br><span>Peça outro no Discord.</span>";
     document.querySelector("#intro-copy").textContent =
-      "Entre com Discord para vincular sua conta Roblox com segurança.";
+      "Use o link privado enviado pelo comando /vincular. Links expiram e só podem ser usados uma vez.";
     return;
   }
 
@@ -116,6 +116,8 @@ async function apiRequest(path, options = {}) {
 function friendlyError(error) {
   const messages = {
     authentication_required: "Entre com sua conta Discord para continuar.",
+    invalid_link: "Esse link não é válido. Gere outro usando /vincular no Discord.",
+    link_expired: "Esse link expirou ou já foi usado. Gere outro usando /vincular.",
     invalid_username: "Confira o username Roblox e tente novamente.",
     roblox_lookup_failed: "Não encontrei esse username ou o Roblox está indisponível.",
     discord_already_linked: "Sua conta Discord já tem uma conta Roblox vinculada.",
@@ -151,7 +153,6 @@ function renderProfile(container, username, robloxId) {
 }
 
 function showLinkedAccount(account, alreadyLinked = false) {
-  linkedAccount = account;
   renderProfile(
     document.querySelector("#success-profile"),
     account.roblox_username,
@@ -169,9 +170,9 @@ function showLinkedAccount(account, alreadyLinked = false) {
   document.querySelector("#success-panel .panel-copy").textContent =
     alreadyLinked
       ? "Este é o vínculo Roblox atualmente associado ao seu Discord."
-      : "Sua identidade está pronta para ser usada no Sniper Duels.";
+      : "Vínculo concluído. Você pode fechar esta guia e voltar ao Discord.";
   document.querySelector("#finish-button").innerHTML =
-    'Sair <span aria-hidden="true">→</span>';
+    'Fechar esta guia <span aria-hidden="true">×</span>';
   discordStatus.innerHTML = "<span></span> Discord conectado";
   showStep(4);
 }
@@ -194,26 +195,33 @@ function renderRobloxPreview(attempt) {
 
 async function initialize() {
   showStep(0);
-  loginPanel.hidden = true;
   loginError.textContent = "";
-  const authParams = new URLSearchParams(location.search);
-  if (authParams.has("auth")) {
-    if (authParams.get("auth") === "failed") {
-      loginError.textContent =
-        "O login com Discord não foi concluído. Tente novamente.";
-    }
+  const ticket = new URLSearchParams(location.hash.slice(1)).get("ticket");
+  if (ticket) {
     history.replaceState(null, "", location.pathname);
+    loginPanel.hidden = false;
+    loginError.textContent = "Validando seu link do Discord...";
+    try {
+      await apiRequest("/api/auth/session", {
+        method: "POST",
+        body: { ticket }
+      });
+    } catch (error) {
+      loginError.textContent = friendlyError(error);
+      return;
+    }
   }
 
   try {
     const session = await apiRequest("/api/me");
     if (!session.authenticated) {
-      discordStatus.innerHTML = "<span></span> Não conectado";
-      showStep(0);
+      loginError.textContent = ticket
+        ? "Não consegui validar este link. Gere outro usando /vincular no Discord."
+        : "Abra o link privado enviado pelo comando /vincular no Discord.";
       return;
     }
 
-    discordStatus.innerHTML = "<span></span> Discord conectado";
+    discordStatus.innerHTML = "<span></span> Discord confirmado";
     if (session.linked) {
       showLinkedAccount(session.linked, true);
     } else {
@@ -233,10 +241,8 @@ async function initialize() {
       }
     }
   } catch {
-    loginPanel.hidden = false;
-    document.querySelector("#discord-login").hidden = true;
     loginError.textContent =
-      "O backend não respondeu. A vinculação real ainda não está disponível.";
+      "O bot não respondeu. Confira se ele está online e tente novamente.";
     document.querySelector("#intro-kicker").textContent = "SERVIÇO INDISPONÍVEL";
     document.querySelector("#intro-title").innerHTML =
       "Backend<br><span>não conectado.</span>";
@@ -327,19 +333,9 @@ verifyButton.addEventListener("click", async () => {
   }
 });
 
-document.querySelector("#finish-button").addEventListener("click", async () => {
-  try {
-    await apiRequest("/api/auth/logout", { method: "POST" });
-    linkedAccount = null;
-    linkAttempt = null;
-    usernameForm.reset();
-    profilePreview.hidden = true;
-    errorMessage.textContent = "";
-    discordStatus.innerHTML = "<span></span> Não conectado";
-    showStep(0);
-  } catch (error) {
-    showToast(friendlyError(error));
-  }
+document.querySelector("#finish-button").addEventListener("click", () => {
+  window.close();
+  showToast("Vínculo concluído. Pode fechar esta guia e voltar ao Discord.");
 });
 
 initialize();

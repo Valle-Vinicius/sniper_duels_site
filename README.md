@@ -1,53 +1,62 @@
 # Sniper Duels Link
 
-Site de vinculação Roblox/Discord servido pelo próprio processo do bot Sniper Duels.
-O backend usa a sessão autenticada do bot para validar o perfil no jogo e grava
-os vínculos no mesmo armazenamento usado pelos comandos.
+O Vercel hospeda a interface e encaminha `/api/*` ao backend aiohttp que roda
+junto com o bot. O bot mantém a sessão autenticada do Sniper Duels e grava os
+vínculos no mesmo arquivo usado pelos comandos.
 
 ## Requisitos
 
-- Python e dependências já utilizadas pelo bot, incluindo `aiohttp`.
-- Bot Discord configurado e iniciado com o diretório `Sniper-Duels-Link-Site`
-  ao lado de `main.py`.
-- Aplicação OAuth2 do Discord com o escopo `identify`.
-- URL pública HTTPS e um proxy reverso para o listener local.
+- Python e as dependências do bot, incluindo `aiohttp`.
+- `Sniper-Duels-Link-Site` ao lado de `main.py` na pasta do bot.
+- O bot online durante o processo de vinculação.
+- Um túnel HTTPS até a porta local do backend, por exemplo Cloudflare Tunnel.
 
-## Configuração
+## Configuração do bot
 
-Adicione estas variáveis ao `.env` carregado pelo bot:
+Adicione ao `.env` do bot:
 
 ```env
-DISCORD_OAUTH_CLIENT_ID=
-DISCORD_OAUTH_CLIENT_SECRET=
 LINKING_SESSION_SECRET=
-LINKING_PUBLIC_URL=https://seu-dominio.example
+LINKING_PUBLIC_URL=https://seu-site.vercel.app
 LINKING_API_HOST=127.0.0.1
 LINKING_API_PORT=8765
 ```
 
-Gere `LINKING_SESSION_SECRET` com um valor aleatório forte e mantenha-o privado.
-Não compartilhe nem publique o `.env`.
+Gere um segredo forte para `LINKING_SESSION_SECRET` e não o publique. O bot
+também precisa de `ROBLOX_KEY` para consultar a bio do perfil. Não são
+necessárias credenciais OAuth do Discord: `/vincular` emite um ticket curto,
+aleatório, de uso único e associado ao Discord que executou o comando.
 
-No portal de desenvolvedores do Discord, registre como Redirect URI exatamente:
+## Configuração do Vercel
+
+O projeto inclui `api/[...path].js`, que encaminha as rotas da API ao bot.
+Configure a variável de ambiente **server-side** `LINKING_API_ORIGIN` com a
+origem HTTPS do túnel, sem caminho adicional, por exemplo:
 
 ```text
-https://seu-dominio.example/api/auth/callback
+https://nome-do-tunel.example
 ```
 
-Configure o proxy HTTPS para encaminhar as requisições desse domínio a
-`http://127.0.0.1:8765`, preservando o cabeçalho `Host`. O servidor só inicia
-quando as configurações OAuth e a URL pública estão presentes. O site é servido
-pelo bot no mesmo domínio, e a API deve permanecer atrás de HTTPS.
+Não exponha a porta local diretamente à Internet. O túnel deve encaminhar
+`http://127.0.0.1:8765` para HTTPS. Para um teste temporário, Cloudflare Tunnel
+pode gerar uma URL temporária; para uso contínuo, configure um túnel estável e
+atualize `LINKING_API_ORIGIN` no Vercel quando necessário.
+
+Defina `LINKING_PUBLIC_URL` como a URL pública exata do site Vercel e faça
+redeploy do site após configurar suas variáveis. A rota proxy mantém o `Origin`
+do site e encaminha cookies de sessão com segurança.
 
 ## Fluxo
 
-1. A pessoa entra com Discord; o servidor mantém uma sessão assinada em cookie
-   `HttpOnly`, `Secure` e `SameSite=Lax`.
-2. O servidor procura o perfil Roblox pelo nome e gera um código temporário.
-3. A pessoa adiciona o código à bio pública do Roblox.
-4. O servidor valida a bio, confirma o perfil no Sniper Duels pela sessão
-   autenticada do bot e persiste o vínculo no arquivo de contas do bot.
+1. A pessoa executa `/vincular`; o bot responde em mensagem privada com um link
+   exclusivo, associado àquela conta Discord e válido por 15 minutos.
+2. O site troca o ticket de uso único por uma sessão segura e pede o username
+   Roblox.
+3. A pessoa coloca o código temporário na bio pública do Roblox.
+4. Ao confirmar no site, o bot consulta a bio, confirma o perfil no Sniper Duels
+   usando sua própria sessão autenticada e salva o vínculo.
+5. O site confirma que deu certo; a pessoa pode fechar a guia.
 
-O inventário Roblox não precisa estar público. Tentativas pendentes são mantidas
-em memória até expirar ou o processo do bot reiniciar; após reiniciar, basta
-iniciar uma nova tentativa.
+O inventário Roblox não precisa estar público. Tickets e tentativas ficam em
+memória e deixam de valer se o bot reiniciar; nesse caso, execute `/vincular`
+novamente.

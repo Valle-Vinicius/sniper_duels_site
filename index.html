@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0b12">
-  <meta name="description" content="Prévia da interface de vinculação Roblox do Sniper Duels.">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Vincule sua conta Roblox ao Discord pelo Sniper Duels.">
   <title>Vincular conta · Sniper Duels</title>
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
@@ -58,12 +59,9 @@
       </nav>
 
       <section id="login-panel" class="flow-panel auth-panel" hidden>
-        <div class="discord-mark" aria-hidden="true">D</div>
-        <h3>Entre com o Discord</h3>
-        <p class="panel-copy">O login identifica qual conta Discord receberá o vínculo. A gente não pede sua senha do Discord diretamente.</p>
-        <a id="discord-login" class="primary-button discord-button" href="/api/auth/discord">
-          Continuar com Discord <span aria-hidden="true">→</span>
-        </a>
+        <div class="discord-mark" aria-hidden="true">!</div>
+        <h3>Link do Discord necessário</h3>
+        <p class="panel-copy">Abra o link privado enviado pelo comando <strong>/vincular</strong> no Discord. Cada link expira e só pode ser usado uma vez.</p>
         <p id="login-error" class="form-error" role="alert"></p>
       </section>
 
@@ -109,7 +107,7 @@
         </a>
         <div class="notice">
           <span class="notice-icon">i</span>
-          <p>Seu inventário não precisa estar público. O bot só confirma o código na bio e a existência do perfil no Sniper Duels.</p>
+          <p>O bot confirma o código na bio pública do Roblox e valida o perfil no Sniper Duels. Não precisa deixar o inventário público.</p>
         </div>
         <p id="verification-error" class="form-error" role="alert"></p>
         <button id="simulate-continue" class="primary-button" type="button">

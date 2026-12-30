@@ -9,7 +9,7 @@ import secrets
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import urlsplit
 
 import aiohttp
 from aiohttp import web
@@ -24,13 +24,9 @@ from sniper_duels.services.accounts import (
 from sniper_duels.services.profiles import buscar_perfil_sniper_duels
 
 
-DISCORD_AUTHORIZE_URL = "https://discord.com/oauth2/authorize"
-DISCORD_TOKEN_URL = "https://discord.com/api/oauth2/token"
-DISCORD_CURRENT_USER_URL = "https://discord.com/api/users/@me"
 SESSION_COOKIE = "sniper_link_session"
-OAUTH_STATE_COOKIE = "sniper_link_oauth_state"
 SESSION_TTL_SECONDS = 12 * 60 * 60
-OAUTH_STATE_TTL_SECONDS = 10 * 60
+LINK_TICKET_TTL_SECONDS = 15 * 60
 LINK_ATTEMPT_TTL_SECONDS = 15 * 60
 LINK_START_COOLDOWN_SECONDS = 20
 ROBLOX_USERNAME_PATTERN = re.compile(r"^[A-Za-z0-9_]{3,20}$")
@@ -39,8 +35,6 @@ MAX_REQUEST_SIZE = 8 * 1024
 
 @dataclass(frozen=True)
 class Settings:
-    discord_client_id: str
-    discord_client_secret: str
     session_secret: bytes
     public_url: str
     host: str = "127.0.0.1"
@@ -55,9 +49,40 @@ class Settings:
     def secure_cookies(self) -> bool:
         return urlsplit(self.public_url).scheme == "https"
 
-    @property
-    def redirect_uri(self) -> str:
-        return f"{self.public_url.rstrip('/')}/api/auth/callback"
+@dataclass(frozen=True)
+class LinkTicket:
+    discord_id: str
+    username: str
+    expires_at: int
+
+
+_LINKING_APP: web.Application | None = None
+
+
+def create_link_url(discord_id: int, username: str) -> str:
+
+    app = _LINKING_APP
+    if app is None:
+        raise RuntimeError("A API de vinculação ainda não está iniciada.")
+
+    discord_id_text = str(discord_id)
+    if not discord_id_text.isdigit():
+        raise ValueError("ID do Discord inválido.")
+
+    tickets = app["link_tickets"]
+    now = time.time()
+    for ticket_hash, ticket in tuple(tickets.items()):
+        if ticket.expires_at <= now or ticket.discord_id == discord_id_text:
+            tickets.pop(ticket_hash, None)
+
+    ticket = secrets.token_urlsafe(32)
+    ticket_hash = hashlib.sha256(ticket.encode("ascii")).hexdigest()
+    tickets[ticket_hash] = LinkTicket(
+        discord_id=discord_id_text,
+        username=username[:100],
+        expires_at=int(now + LINK_TICKET_TTL_SECONDS),
+    )
+    return f"{app['settings'].public_url}/#ticket={ticket}"
 
 
 @dataclass(frozen=True)
@@ -73,8 +98,6 @@ def load_settings(environ: dict[str, str] | None = None) -> Settings | None:
 
     values = os.environ if environ is None else environ
     required = (
-        "DISCORD_OAUTH_CLIENT_ID",
-        "DISCORD_OAUTH_CLIENT_SECRET",
         "LINKING_SESSION_SECRET",
         "LINKING_PUBLIC_URL",
     )
@@ -113,8 +136,6 @@ def load_settings(environ: dict[str, str] | None = None) -> Settings | None:
         raise ValueError("LINKING_API_PORT precisa estar entre 1 e 65535.")
 
     return Settings(
-        discord_client_id=values["DISCORD_OAUTH_CLIENT_ID"],
-        discord_client_secret=values["DISCORD_OAUTH_CLIENT_SECRET"],
         session_secret=session_secret,
         public_url=public_url,
         host=values.get("LINKING_API_HOST", "127.0.0.1"),
@@ -296,140 +317,50 @@ async def _get_me(request: web.Request) -> web.Response:
     )
 
 
-async def _start_discord_login(request: web.Request) -> web.Response:
+async def _redeem_link_ticket(request: web.Request) -> web.Response:
 
-    settings = request.app["settings"]
-    state = secrets.token_urlsafe(32)
-    request.app["oauth_states"][state] = time.time() + OAUTH_STATE_TTL_SECONDS
-    for existing_state, expiry in tuple(request.app["oauth_states"].items()):
-        if expiry <= time.time():
-            request.app["oauth_states"].pop(existing_state, None)
-
-    authorize_url = DISCORD_AUTHORIZE_URL + "?" + urlencode(
-        {
-            "client_id": settings.discord_client_id,
-            "redirect_uri": settings.redirect_uri,
-            "response_type": "code",
-            "scope": "identify",
-            "state": state,
-        }
-    )
-    response = web.HTTPSeeOther(authorize_url)
-    response.set_cookie(
-        OAUTH_STATE_COOKIE,
-        state,
-        max_age=OAUTH_STATE_TTL_SECONDS,
-        httponly=True,
-        secure=settings.secure_cookies,
-        samesite="Lax",
-        path="/api/auth",
-    )
-    raise response
-
-
-async def _discord_oauth_callback(request: web.Request) -> web.Response:
-
-    settings = request.app["settings"]
-    state = request.query.get("state", "")
-    cookie_state = request.cookies.get(OAUTH_STATE_COOKIE, "")
-    expiry = request.app["oauth_states"].pop(state, 0)
+    body = await _json_body(request)
+    ticket = body.get("ticket") if body else None
     if (
-        not state
-        or not cookie_state
-        or not hmac.compare_digest(state, cookie_state)
-        or expiry <= time.time()
-        or request.query.get("error")
+        not isinstance(ticket, str)
+        or not ticket.isascii()
+        or not 20 <= len(ticket) <= 128
     ):
-        response = web.HTTPSeeOther("/?auth=failed")
-        response.del_cookie(
-            OAUTH_STATE_COOKIE,
-            path="/api/auth",
-            secure=settings.secure_cookies,
-            httponly=True,
-            samesite="Lax",
+        return _response_error(
+            "invalid_link",
+            "Esse link está inválido. Gere outro usando /vincular no Discord.",
+            400,
         )
-        raise response
 
-    code = request.query.get("code")
-    if not code:
-        raise web.HTTPBadRequest(text="O Discord não retornou o código OAuth.")
+    ticket_hash = hashlib.sha256(ticket.encode("ascii")).hexdigest()
+    link_ticket = request.app["link_tickets"].pop(ticket_hash, None)
+    if link_ticket is None or link_ticket.expires_at <= time.time():
+        return _response_error(
+            "link_expired",
+            "Esse link expirou ou já foi usado. Gere outro usando /vincular.",
+            410,
+        )
 
-    timeout = aiohttp.ClientTimeout(total=15)
-    try:
-        async with aiohttp.ClientSession(timeout=timeout) as session:
-            async with session.post(
-                DISCORD_TOKEN_URL,
-                data={
-                    "client_id": settings.discord_client_id,
-                    "client_secret": settings.discord_client_secret,
-                    "grant_type": "authorization_code",
-                    "code": code,
-                    "redirect_uri": settings.redirect_uri,
-                },
-                headers={"Content-Type": "application/x-www-form-urlencoded"},
-            ) as response:
-                token_data = await response.json(content_type=None)
-                if response.status != 200:
-                    raise ValueError("Discord OAuth token exchange failed.")
-
-            if not isinstance(token_data, dict):
-                raise ValueError("Discord OAuth returned an invalid response.")
-            access_token = token_data.get("access_token")
-            if not isinstance(access_token, str) or not access_token:
-                raise ValueError("Discord OAuth did not return an access token.")
-
-            async with session.get(
-                DISCORD_CURRENT_USER_URL,
-                headers={"Authorization": f"Bearer {access_token}"},
-            ) as response:
-                user_data = await response.json(content_type=None)
-                if response.status != 200:
-                    raise ValueError("Discord identity lookup failed.")
-            if not isinstance(user_data, dict):
-                raise ValueError("Discord identity lookup returned invalid data.")
-    except (
-        aiohttp.ClientError,
-        asyncio.TimeoutError,
-        ValueError,
-        json.JSONDecodeError,
-    ) as error:
-        print(f"[Link API] Falha no login OAuth do Discord: {error}")
-        raise web.HTTPSeeOther("/?auth=failed") from error
-
-    discord_id = user_data.get("id")
-    username = user_data.get("global_name") or user_data.get("username")
-    if (
-        not isinstance(discord_id, str)
-        or not discord_id.isdigit()
-        or not isinstance(username, str)
-    ):
-        raise web.HTTPSeeOther("/?auth=failed")
-
-    expires_at = int(time.time()) + SESSION_TTL_SECONDS
     session_value = _create_session_cookie(
-        settings,
-        discord_id,
-        username,
-        expires_at,
+        request.app["settings"],
+        link_ticket.discord_id,
+        link_ticket.username,
+        int(time.time()) + SESSION_TTL_SECONDS,
     )
-    response = web.HTTPSeeOther("/")
+    response = web.json_response(
+        {"authenticated": True},
+        headers={"Cache-Control": "no-store"},
+    )
     response.set_cookie(
         SESSION_COOKIE,
         session_value,
         max_age=SESSION_TTL_SECONDS,
         httponly=True,
-        secure=settings.secure_cookies,
+        secure=request.app["settings"].secure_cookies,
         samesite="Lax",
         path="/",
     )
-    response.del_cookie(
-        OAUTH_STATE_COOKIE,
-        path="/api/auth",
-        secure=settings.secure_cookies,
-        httponly=True,
-        samesite="Lax",
-    )
-    raise response
+    return response
 
 
 async def _require_user(request: web.Request) -> dict[str, str] | web.Response:
@@ -713,6 +644,13 @@ async def _serve_index(request: web.Request) -> web.FileResponse:
     return web.FileResponse(request.app["site_root"] / "index.html")
 
 
+async def _clear_linking_app(app: web.Application) -> None:
+
+    global _LINKING_APP
+    if _LINKING_APP is app:
+        _LINKING_APP = None
+
+
 def create_app(
     settings: Settings,
     site_root: Path | None = None
@@ -725,10 +663,11 @@ def create_app(
     )
     app["settings"] = settings
     app["site_root"] = root
-    app["oauth_states"] = {}
+    app["link_tickets"] = {}
     app["attempts"] = {}
     app["verify_locks"] = {}
     app["last_start"] = {}
+    app.on_cleanup.append(_clear_linking_app)
     app.add_routes(
         [
             web.get("/", _serve_index),
@@ -737,8 +676,7 @@ def create_app(
             web.get("/api/health", lambda _: web.json_response({"ok": True})),
             web.get("/api/me", _get_me),
             web.get("/api/link/pending", _get_pending_link),
-            web.get("/api/auth/discord", _start_discord_login),
-            web.get("/api/auth/callback", _discord_oauth_callback),
+            web.post("/api/auth/session", _redeem_link_ticket),
             web.post("/api/auth/logout", _logout),
             web.post("/api/link/start", _start_link),
             web.post("/api/link/verify", _verify_link),
@@ -750,11 +688,14 @@ def create_app(
 
 async def start_linking_api() -> web.AppRunner | None:
 
+    global _LINKING_APP
+
     settings = load_settings()
     if settings is None:
         return None
 
-    runner = web.AppRunner(create_app(settings), access_log=None)
+    app = create_app(settings)
+    runner = web.AppRunner(app, access_log=None)
     await runner.setup()
     try:
         site = web.TCPSite(runner, settings.host, settings.port)
@@ -763,8 +704,9 @@ async def start_linking_api() -> web.AppRunner | None:
         await runner.cleanup()
         raise
 
+    _LINKING_APP = app
     print(
         f"[Link API] Escutando em {settings.host}:{settings.port}; "
-        "publique externamente somente atrás de HTTPS."
+        "conectada ao fluxo de tickets do /vincular."
     )
     return runner
