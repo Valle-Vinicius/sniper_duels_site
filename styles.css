@@ -877,65 +877,6 @@ h3 {
   font-weight: 600;
 }
 
-.tutorial-steps {
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-  list-style: none;
-}
-
-.tutorial-step {
-  padding: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.025);
-}
-
-.tutorial-step-heading {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr);
-  align-items: start;
-  gap: 8px;
-}
-
-.tutorial-number {
-  width: 24px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgba(167, 139, 250, 0.38);
-  border-radius: 7px;
-  background: rgba(137, 106, 216, 0.12);
-  color: #d3c4ff;
-  font-family: "Space Grotesk", sans-serif;
-  font-size: 9px;
-  font-weight: 700;
-}
-
-.tutorial-step h5 {
-  margin: 1px 0 3px;
-  color: #eeeaf7;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.tutorial-step p {
-  margin: 0;
-  color: #a7a2b2;
-  font-size: 10px;
-  line-height: 1.5;
-}
-
-.tutorial-step img {
-  width: 100%;
-  height: auto;
-  margin-top: 9px;
-  display: block;
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  border-radius: 7px;
-}
-
 .tutorial-about-image {
   max-height: 82px;
   object-fit: contain;
@@ -966,36 +907,6 @@ h3 {
 
 .text-link:hover {
   color: #ded2ff;
-}
-
-.notice {
-  margin: 0 0 13px;
-  padding: 11px;
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  border: 1px solid rgba(229, 185, 95, 0.14);
-  border-radius: 9px;
-  background: rgba(183, 133, 46, 0.07);
-}
-
-.notice-icon {
-  width: 16px;
-  height: 16px;
-  flex: 0 0 16px;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgba(255, 206, 118, 0.5);
-  border-radius: 50%;
-  color: #ffd788;
-  font-size: 10px;
-}
-
-.notice p {
-  margin: 0;
-  color: #c9b894;
-  font-size: 10px;
-  line-height: 1.5;
 }
 
 .backend-panel {
@@ -1583,5 +1494,265 @@ h3 {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+}
+
+body.verification-mode .intro,
+body.verification-mode .footer,
+body.verification-mode .card-bottom,
+body.verification-mode .demo-banner {
+  display: none;
+}
+
+body.verification-mode .topbar {
+  height: 60px;
+}
+
+body.verification-mode .page {
+  width: min(520px, calc(100% - 32px));
+  max-width: 520px;
+  min-height: calc(100vh - 60px);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  gap: 0;
+  padding: 8px 0;
+}
+
+body.verification-mode .link-card {
+  width: 100%;
+  padding: 20px 22px;
+}
+
+body.verification-mode .card-topline,
+body.verification-mode .steps,
+body.verification-mode #roblox-profile-link {
+  display: none;
+}
+
+body.verification-mode .back-row {
+  margin: 0 0 12px;
+}
+
+body.verification-mode #verification-panel h3 {
+  margin-bottom: 3px;
+}
+
+body.verification-mode #verification-panel .panel-copy {
+  margin-bottom: 8px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+body.verification-mode .profile-preview {
+  min-height: 56px;
+  margin: 0 0 8px;
+  padding: 6px;
+}
+
+body.verification-mode .profile-preview .preview-avatar {
+  width: 42px;
+  height: 42px;
+  flex-basis: 42px;
+}
+
+body.verification-mode .profile-preview .preview-copy span {
+  display: none;
+}
+
+body.verification-mode .preview-copy strong {
+  font-size: 14px;
+}
+
+body.verification-mode .found-badge {
+  font-size: 10px;
+}
+
+body.verification-mode .code-box {
+  min-height: 52px;
+  margin-bottom: 8px;
+}
+
+body.verification-mode .code-box code {
+  font-size: 18px;
+}
+
+body.verification-mode .profile-tutorial {
+  margin: 8px 0;
+  padding: 10px;
+}
+
+body.verification-mode .tutorial-heading {
+  margin-bottom: 8px;
+}
+
+body.verification-mode .tutorial-heading h4 {
+  font-size: 14px;
+}
+
+body.verification-mode .tutorial-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+body.verification-mode .tutorial-tab {
+  min-height: 38px;
+  padding: 7px 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.035);
+  color: #c7c2d4;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+body.verification-mode .tutorial-tab[aria-pressed="true"] {
+  border-color: rgba(167, 139, 250, 0.56);
+  background: rgba(123, 88, 203, 0.18);
+  color: #eee8ff;
+}
+
+body.verification-mode .tutorial-tab span {
+  color: #b9a3f7;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 11px;
+}
+
+body.verification-mode .tutorial-tab:focus-visible {
+  outline: 2px solid #b9a3f7;
+  outline-offset: 2px;
+}
+
+body.verification-mode .tutorial-panel {
+  margin-top: 9px;
+  display: grid;
+  gap: 8px;
+}
+
+body.verification-mode .tutorial-panel[hidden] {
+  display: none;
+}
+
+body.verification-mode .tutorial-panel p {
+  margin: 0;
+  color: #c7c2d4;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+body.verification-mode .tutorial-panel img {
+  width: 100%;
+  height: auto;
+  margin: 0;
+  display: block;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 7px;
+  background: #f7f7f9;
+  object-fit: contain;
+}
+
+body.verification-mode .tutorial-about-image {
+  max-height: 64px;
+  object-position: left center;
+}
+
+body.verification-mode .tutorial-save-image {
+  max-height: 150px;
+}
+
+body.verification-mode .tutorial-link {
+  margin: 0;
+  font-size: 11px;
+}
+
+body.verification-mode #verification-error {
+  min-height: 0;
+  margin: 2px 0;
+}
+
+body.verification-mode #continue-to-registration {
+  height: 46px;
+  margin-top: 3px;
+}
+
+@media (max-width: 800px) {
+  body.verification-mode .topbar {
+    height: 56px;
+  }
+
+  body.verification-mode .page {
+    width: min(520px, calc(100% - 32px));
+    min-height: calc(100vh - 56px);
+    padding: 8px 0;
+  }
+}
+
+@media (max-width: 520px) {
+  body.verification-mode .topbar {
+    height: 50px;
+  }
+
+  body.verification-mode .topbar-actions .preview-pill {
+    display: none;
+  }
+
+  body.verification-mode .page {
+    width: calc(100% - 24px);
+    min-height: calc(100svh - 50px);
+  }
+
+  body.verification-mode .link-card {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  body.verification-mode .tutorial-tabs {
+    gap: 6px;
+  }
+
+  body.verification-mode .tutorial-tab {
+    padding: 7px 5px;
+    gap: 5px;
+    font-size: 11px;
+  }
+
+  body.verification-mode .tutorial-save-image {
+    max-height: 135px;
+  }
+}
+
+@media (max-height: 720px) {
+  body.verification-mode .topbar {
+    height: 48px;
+  }
+
+  body.verification-mode .page {
+    min-height: calc(100vh - 48px);
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  body.verification-mode .link-card {
+    padding-top: 11px;
+    padding-bottom: 11px;
+  }
+
+  body.verification-mode .back-row {
+    margin-bottom: 8px;
+  }
+
+  body.verification-mode .profile-tutorial {
+    margin-top: 6px;
+    margin-bottom: 6px;
+  }
+
+  body.verification-mode .tutorial-save-image {
+    max-height: 120px;
   }
 }

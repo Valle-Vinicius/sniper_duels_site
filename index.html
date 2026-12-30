@@ -129,7 +129,7 @@
           <span>VERIFICAÇÃO DE PROPRIEDADE</span>
         </div>
         <h3>Confirme que a conta é sua</h3>
-        <p class="panel-copy">Adicione este código à bio pública do seu perfil Roblox. Depois, volte aqui.</p>
+        <p class="panel-copy">Copie o código e coloque-o no campo “Sobre” do Roblox.</p>
         <div id="profile-preview" class="profile-preview" hidden aria-live="polite"></div>
         <div class="code-box">
           <code id="verification-code">—</code>
@@ -138,55 +138,70 @@
         <div class="profile-tutorial" aria-labelledby="tutorial-title">
           <div class="tutorial-heading">
             <span class="tutorial-kicker">TUTORIAL RÁPIDO</span>
-            <h4 id="tutorial-title">Como colocar o código na bio</h4>
+            <h4 id="tutorial-title">Siga os dois passos</h4>
           </div>
-          <ol class="tutorial-steps">
-            <li class="tutorial-step">
-              <div class="tutorial-step-heading">
-                <span class="tutorial-number">01</span>
-                <div>
-                  <h5>Abra a seção “Sobre”</h5>
-                  <p>No editor do perfil Roblox, toque na linha destacada.</p>
-                </div>
-              </div>
-              <img
-                class="tutorial-about-image"
-                src="assets/tutorial-about.png"
-                alt="Seção Sobre destacada na página de edição do perfil Roblox"
-                width="375"
-                height="75"
-                loading="lazy"
-              >
-              <a id="roblox-edit-link" class="text-link tutorial-link" href="https://www.roblox.com/pt/users/profile/edit" target="_blank" rel="noreferrer">
-                Abrir editor do perfil Roblox <span aria-hidden="true">↗</span>
-              </a>
-            </li>
-            <li class="tutorial-step">
-              <div class="tutorial-step-heading">
-                <span class="tutorial-number">02</span>
-                <div>
-                  <h5>Cole o código e salve</h5>
-                  <p>Copie o código acima, cole no campo “Sobre” e toque em Salvar.</p>
-                </div>
-              </div>
-              <img
-                class="tutorial-save-image"
-                src="assets/tutorial-save.png"
-                alt="Janela de edição do Sobre com campo de texto e botão Salvar"
-                width="398"
-                height="296"
-                loading="lazy"
-              >
-            </li>
-          </ol>
+          <div class="tutorial-tabs" role="group" aria-label="Etapas do tutorial">
+            <button
+              id="tutorial-tab-about"
+              class="tutorial-tab"
+              type="button"
+              data-tutorial-tab="about"
+              aria-controls="tutorial-panel-about"
+              aria-pressed="true"
+            >
+              <span>1</span> Abrir “Sobre”
+            </button>
+            <button
+              id="tutorial-tab-save"
+              class="tutorial-tab"
+              type="button"
+              data-tutorial-tab="save"
+              aria-controls="tutorial-panel-save"
+              aria-pressed="false"
+            >
+              <span>2</span> Colar e salvar
+            </button>
+          </div>
+          <section
+            id="tutorial-panel-about"
+            class="tutorial-panel"
+            data-tutorial-panel="about"
+            aria-labelledby="tutorial-tab-about"
+          >
+            <p>Abra a seção “Sobre” no editor do perfil Roblox.</p>
+            <img
+              class="tutorial-about-image"
+              src="assets/tutorial-about.png"
+              alt="Seção Sobre destacada na página de edição do perfil Roblox"
+              width="375"
+              height="75"
+              loading="lazy"
+            >
+            <a id="roblox-edit-link" class="text-link tutorial-link" href="https://www.roblox.com/pt/users/profile/edit" target="_blank" rel="noreferrer">
+              Abrir editor do perfil Roblox <span aria-hidden="true">↗</span>
+            </a>
+          </section>
+          <section
+            id="tutorial-panel-save"
+            class="tutorial-panel"
+            data-tutorial-panel="save"
+            aria-labelledby="tutorial-tab-save"
+            hidden
+          >
+            <p>Cole o código acima no campo “Sobre” e toque em Salvar.</p>
+            <img
+              class="tutorial-save-image"
+              src="assets/tutorial-save.png"
+              alt="Janela de edição do Sobre com campo de texto e botão Salvar"
+              width="398"
+              height="296"
+              loading="lazy"
+            >
+          </section>
         </div>
         <a id="roblox-profile-link" class="text-link" href="https://www.roblox.com/" target="_blank" rel="noreferrer">
           Abrir perfil Roblox <span aria-hidden="true">↗</span>
         </a>
-        <div class="notice">
-          <span class="notice-icon">i</span>
-          <p>O bot confirma o código na bio pública do Roblox e valida o perfil no Sniper Duels. Não precisa deixar o inventário público.</p>
-        </div>
         <p id="verification-error" class="form-error" role="alert"></p>
         <button id="continue-to-registration" class="primary-button" type="button">
           Continuar para cadastro <span aria-hidden="true">→</span>

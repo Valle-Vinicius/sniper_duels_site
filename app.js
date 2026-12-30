@@ -25,6 +25,8 @@ const continueButton = document.querySelector("#continue-to-registration");
 const backToVerificationButton = document.querySelector("#back-to-verification");
 const verifyButton = document.querySelector("#verify-registration");
 const copyButton = document.querySelector("#copy-code");
+const tutorialTabs = [...document.querySelectorAll("[data-tutorial-tab]")];
+const tutorialPanels = [...document.querySelectorAll("[data-tutorial-panel]")];
 const retryButton = document.querySelector("#retry-initialize");
 const verificationError = document.querySelector("#verification-error");
 const registrationError = document.querySelector("#registration-error");
@@ -68,6 +70,7 @@ const introContent = {
 };
 
 function showStep(step) {
+  document.body.classList.toggle("verification-mode", step === 2);
   loginPanel.hidden = step !== 0;
   loadingPanel.hidden = step !== "loading";
   offlinePanel.hidden = step !== "offline";
@@ -128,6 +131,15 @@ function showStep(step) {
   if (foundUsername && step >= 2 && step <= 4) {
     setGreeting(foundUsername);
   }
+}
+
+function selectTutorialStep(step) {
+  tutorialTabs.forEach((tab) => {
+    tab.setAttribute("aria-pressed", String(tab.dataset.tutorialTab === step));
+  });
+  tutorialPanels.forEach((panel) => {
+    panel.hidden = panel.dataset.tutorialPanel !== step;
+  });
 }
 
 function showToast(message, type = "info") {
@@ -547,7 +559,7 @@ usernameForm.addEventListener("submit", async (event) => {
     document.querySelector("#verification-code").textContent = linkAttempt.code;
     document.querySelector("#roblox-profile-link").href = linkAttempt.profile_url;
     document.querySelector("#verification-panel .panel-copy").textContent =
-      "Demonstração: este código é fictício e não precisa ser colocado na bio.";
+      "Demonstração: o código é fictício; não precisa colocá-lo na bio.";
     renderRobloxPreview(linkAttempt);
     showStep(2);
     return;
@@ -562,7 +574,7 @@ usernameForm.addEventListener("submit", async (event) => {
     document.querySelector("#verification-code").textContent = linkAttempt.code;
     document.querySelector("#roblox-profile-link").href = linkAttempt.profile_url;
     document.querySelector("#verification-panel .panel-copy").textContent =
-      `Adicione o código à bio pública de @${linkAttempt.roblox_username}. O código expira em 15 minutos.`;
+      `Adicione o código à bio pública de @${linkAttempt.roblox_username}; expira em 15 minutos.`;
     renderRobloxPreview(linkAttempt);
     showStep(2);
   } catch (error) {
@@ -571,6 +583,12 @@ usernameForm.addEventListener("submit", async (event) => {
   } finally {
     setButtonLoading(submitButton, "Continuar", false);
   }
+});
+
+tutorialTabs.forEach((tab) => {
+  tab.addEventListener("click", () => {
+    selectTutorialStep(tab.dataset.tutorialTab);
+  });
 });
 
 document.querySelector("#back-to-username").addEventListener("click", async () => {
