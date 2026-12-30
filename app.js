@@ -3,6 +3,9 @@ const usernameInput = document.querySelector("#roblox-username");
 const errorMessage = document.querySelector("#form-error");
 const loginPanel = document.querySelector("#login-panel");
 const loginError = document.querySelector("#login-error");
+const loadingPanel = document.querySelector("#loading-panel");
+const offlinePanel = document.querySelector("#offline-panel");
+const offlineMessage = document.querySelector("#offline-message");
 const verificationPanel = document.querySelector("#verification-panel");
 const backendPanel = document.querySelector("#backend-panel");
 const successPanel = document.querySelector("#success-panel");
@@ -14,8 +17,12 @@ const discordStatus = document.querySelector("#discord-status");
 const submitButton = usernameForm.querySelector(".primary-button");
 const verifyButton = document.querySelector("#simulate-continue");
 const copyButton = document.querySelector("#copy-code");
+const retryButton = document.querySelector("#retry-initialize");
+const verificationError = document.querySelector("#verification-error");
+const buttonContents = new WeakMap();
 let toastTimeout;
 let linkAttempt = null;
+let initializationInProgress = false;
 
 const introContent = {
   1: {
@@ -42,6 +49,8 @@ const introContent = {
 
 function showStep(step) {
   loginPanel.hidden = step !== 0;
+  loadingPanel.hidden = step !== "loading";
+  offlinePanel.hidden = step !== "offline";
   usernameForm.hidden = step !== 1;
   verificationPanel.hidden = step !== 2;
   backendPanel.hidden = step !== 3;
@@ -49,11 +58,29 @@ function showStep(step) {
 
   indicators.forEach((indicator) => {
     const indicatorStep = Number(indicator.dataset.stepIndicator);
-    const active = indicatorStep === Math.min(Math.max(step, 1), 3);
-    const complete = indicatorStep < Math.min(step, 3);
+    const active = step < 4 && indicatorStep === step;
+    const complete = indicatorStep < step;
     indicator.classList.toggle("active", active);
     indicator.classList.toggle("complete", complete);
   });
+
+  if (step === "loading") {
+    document.querySelector("#intro-kicker").textContent = "VALIDANDO LINK";
+    document.querySelector("#intro-title").innerHTML =
+      "Carregando.<br><span>Aguarde um instante.</span>";
+    document.querySelector("#intro-copy").textContent =
+      "Estamos validando seu link e preparando o processo de vinculação.";
+    return;
+  }
+
+  if (step === "offline") {
+    document.querySelector("#intro-kicker").textContent = "SERVIÇO INDISPONÍVEL";
+    document.querySelector("#intro-title").innerHTML =
+      "Bot offline.<br><span>Tente novamente.</span>";
+    document.querySelector("#intro-copy").textContent =
+      "Não foi possível conectar ao serviço de vinculação.";
+    return;
+  }
 
   if (step === 0) {
     document.querySelector("#intro-kicker").textContent = "CONTA E SEGURANÇA";
@@ -81,9 +108,14 @@ function showToast(message) {
 
 function setButtonLoading(button, label, loading) {
   button.disabled = loading;
-  button.innerHTML = loading
-    ? `${label} <span class="button-spinner" aria-hidden="true"></span>`
-    : `${label} <span aria-hidden="true">→</span>`;
+  if (loading) {
+    if (!buttonContents.has(button)) buttonContents.set(button, button.innerHTML);
+    button.innerHTML =
+      `${label} <span class="button-spinner" aria-hidden="true"></span>`;
+  } else if (buttonContents.has(button)) {
+    button.innerHTML = buttonContents.get(button);
+    buttonContents.delete(button);
+  }
 }
 
 async function apiRequest(path, options = {}) {
@@ -144,6 +176,7 @@ function renderProfile(container, username, robloxId) {
   avatar.textContent = username.slice(0, 1).toUpperCase();
 
   const details = document.createElement("div");
+  details.className = "preview-copy";
   const displayName = document.createElement("strong");
   displayName.textContent = username;
   const identifier = document.createElement("span");
@@ -193,28 +226,45 @@ function renderRobloxPreview(attempt) {
   profilePreview.append(badge);
 }
 
+function showOffline(error) {
+  showStep("offline");
+  offlineMessage.textContent = error && error.message !== "backend_unavailable"
+    ? `${friendlyError(error)} Você pode tentar novamente.`
+    : "Não consegui conectar ao bot. Verifique se ele está online e tente novamente.";
+}
+
 async function initialize() {
-  showStep(0);
+  if (initializationInProgress) return;
+  initializationInProgress = true;
+  showStep("loading");
   loginError.textContent = "";
+  offlineMessage.textContent =
+    "Não consegui conectar ao bot. Verifique se ele está online e tente novamente.";
   const ticket = new URLSearchParams(location.hash.slice(1)).get("ticket");
-  if (ticket) {
-    history.replaceState(null, "", location.pathname);
-    loginPanel.hidden = false;
-    loginError.textContent = "Validando seu link do Discord...";
-    try {
-      await apiRequest("/api/auth/session", {
-        method: "POST",
-        body: { ticket }
-      });
-    } catch (error) {
-      loginError.textContent = friendlyError(error);
-      return;
-    }
-  }
 
   try {
+    if (ticket) {
+      history.replaceState(null, "", location.pathname);
+      try {
+        await apiRequest("/api/auth/session", {
+          method: "POST",
+          body: { ticket }
+        });
+      } catch (error) {
+        if (["invalid_link", "link_expired", "authentication_required"]
+          .includes(error.message)) {
+          showStep(0);
+          loginError.textContent = friendlyError(error);
+        } else {
+          showOffline(error);
+        }
+        return;
+      }
+    }
+
     const session = await apiRequest("/api/me");
     if (!session.authenticated) {
+      showStep(0);
       loginError.textContent = ticket
         ? "Não consegui validar este link. Gere outro usando /vincular no Discord."
         : "Abra o link privado enviado pelo comando /vincular no Discord.";
@@ -240,14 +290,10 @@ async function initialize() {
         usernameInput.focus();
       }
     }
-  } catch {
-    loginError.textContent =
-      "O bot não respondeu. Confira se ele está online e tente novamente.";
-    document.querySelector("#intro-kicker").textContent = "SERVIÇO INDISPONÍVEL";
-    document.querySelector("#intro-title").innerHTML =
-      "Backend<br><span>não conectado.</span>";
-    document.querySelector("#intro-copy").textContent =
-      "A interface está pronta, mas o bot precisa estar online e configurado para iniciar a vinculação.";
+  } catch (error) {
+    showOffline(error);
+  } finally {
+    initializationInProgress = false;
   }
 }
 
@@ -282,6 +328,7 @@ usernameForm.addEventListener("submit", async (event) => {
 });
 
 document.querySelector("#back-to-username").addEventListener("click", async () => {
+  verificationError.textContent = "";
   try {
     await apiRequest("/api/link/cancel", { method: "POST" });
   } catch (error) {
@@ -310,6 +357,7 @@ copyButton.addEventListener("click", async () => {
 });
 
 verifyButton.addEventListener("click", async () => {
+  verificationError.textContent = "";
   setButtonLoading(verifyButton, "Verificando", true);
   showStep(3);
   try {
@@ -322,14 +370,22 @@ verifyButton.addEventListener("click", async () => {
     linkAttempt = null;
   } catch (error) {
     showStep(2);
-    document.querySelector("#verification-error").textContent =
-      friendlyError(error);
+    verificationError.textContent = friendlyError(error);
     if (error.status === 410) {
       linkAttempt = null;
       document.querySelector("#verification-code").textContent = "Expirado";
     }
   } finally {
     setButtonLoading(verifyButton, "Já atualizei minha bio", false);
+  }
+});
+
+retryButton.addEventListener("click", async () => {
+  setButtonLoading(retryButton, "Tentando novamente", true);
+  try {
+    await initialize();
+  } finally {
+    setButtonLoading(retryButton, "Tentar novamente", false);
   }
 });
 

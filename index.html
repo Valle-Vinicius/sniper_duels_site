@@ -65,6 +65,21 @@
         <p id="login-error" class="form-error" role="alert"></p>
       </section>
 
+      <section id="loading-panel" class="flow-panel state-panel" hidden>
+        <div class="backend-icon loading-icon" aria-hidden="true"></div>
+        <h3>Carregando</h3>
+        <p class="panel-copy">Validando seu link e preparando o processo de vinculação.</p>
+      </section>
+
+      <section id="offline-panel" class="flow-panel state-panel" hidden>
+        <div class="discord-mark" aria-hidden="true">!</div>
+        <h3>Bot offline</h3>
+        <p id="offline-message" class="panel-copy">Não consegui conectar ao bot. Verifique se ele está online e tente novamente.</p>
+        <button id="retry-initialize" class="primary-button" type="button">
+          Tentar novamente <span aria-hidden="true">↻</span>
+        </button>
+      </section>
+
       <form id="username-form" class="flow-panel" hidden>
         <label for="roblox-username">Qual é seu username Roblox?</label>
         <span class="field-hint">Use o nome de usuário, não o nome de exibição.</span>
@@ -83,8 +98,15 @@
           >
           <span id="field-status" class="field-status" aria-hidden="true"></span>
         </div>
-        <div id="profile-preview" class="profile-preview" hidden aria-live="polite"></div>
         <p id="form-error" class="form-error" role="alert"></p>
+        <div class="account-shortcuts" aria-label="Links úteis para vincular sua conta">
+          <a href="https://sniperduels.org/api/v1/auth/roblox/start?remember=true&amp;returnTo=%2Faccount" target="_blank" rel="noreferrer">
+            Entrar no Sniper Duels <span aria-hidden="true">↗</span>
+          </a>
+          <a href="https://www.roblox.com/pt/users/profile/edit" target="_blank" rel="noreferrer">
+            Editar o sobre do perfil Roblox <span aria-hidden="true">↗</span>
+          </a>
+        </div>
         <button class="primary-button" type="submit">
           Continuar <span aria-hidden="true">→</span>
         </button>
@@ -98,6 +120,7 @@
         </div>
         <h3>Confirme que a conta é sua</h3>
         <p class="panel-copy">Adicione este código à bio pública do seu perfil Roblox. Depois, volte aqui.</p>
+        <div id="profile-preview" class="profile-preview" hidden aria-live="polite"></div>
         <div class="code-box">
           <code id="verification-code">—</code>
           <button id="copy-code" class="copy-button" type="button">Copiar</button>
