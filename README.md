@@ -68,7 +68,9 @@ novamente.
 
 Abra `https://sniperduelssite.vercel.app/?demo=1` para percorrer a interface sem
 ticket ou bot. A demonstração não consulta o username digitado nem grava
-vínculos; ela mostra um avatar Roblox público de exemplo.
+vínculos; ela mostra um avatar Roblox público de exemplo. O tema visual usa o
+cenário enviado como referência, uma abertura breve pela luneta, hitmarkers,
+notificações estilo killfeed e um cartão de operador verificado no sucesso.
 
 Os avatares públicos são obtidos pela função Vercel `/api/avatar`, independente
 do bot, e ficam em cache por cinco minutos.

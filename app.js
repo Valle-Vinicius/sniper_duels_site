@@ -12,6 +12,7 @@ const checkingPanel = document.querySelector("#checking-panel");
 const successPanel = document.querySelector("#success-panel");
 const indicators = [...document.querySelectorAll("[data-step-indicator]")];
 const toast = document.querySelector("#toast");
+const toastMessage = document.querySelector("#toast-message");
 const profilePreview = document.querySelector("#profile-preview");
 const character = document.querySelector("#character");
 const characterImage = document.querySelector("#character-img");
@@ -31,6 +32,7 @@ const soundToggle = document.querySelector("#sound-toggle");
 const demoBanner = document.querySelector("#demo-banner");
 const aimCursor = document.querySelector("#aim-cursor");
 const shotEffect = document.querySelector("#shot-effect");
+const entryScope = document.querySelector("#entry-scope");
 const buttonContents = new WeakMap();
 const demoMode = new URLSearchParams(location.search).get("demo") === "1";
 let toastTimeout;
@@ -128,8 +130,9 @@ function showStep(step) {
   }
 }
 
-function showToast(message) {
-  toast.textContent = message;
+function showToast(message, type = "info") {
+  toastMessage.textContent = message;
+  toast.classList.toggle("toast-success", type === "success");
   toast.classList.add("visible");
   window.clearTimeout(toastTimeout);
   toastTimeout = window.setTimeout(() => {
@@ -201,7 +204,7 @@ function resetCharacter(hide = true) {
   trustList.hidden = false;
 }
 
-async function showCharacter(id) {
+async function showCharacter(id, cardAvatar = null, cardFallback = null) {
   const robloxId = String(id);
   if (!/^\d+$/.test(robloxId)) {
     console.warn("Avatar Roblox ignorado: ID inválido.");
@@ -247,6 +250,20 @@ async function showCharacter(id) {
       console.warn(`Não foi possível carregar o avatar Roblox ${robloxId}.`);
     };
     characterImage.src = avatarUrl.href;
+    if (cardAvatar) {
+      cardAvatar.onload = () => {
+        if (requestId !== characterRequestId) return;
+        cardAvatar.hidden = false;
+        if (cardFallback) cardFallback.hidden = true;
+      };
+      cardAvatar.onerror = () => {
+        if (requestId !== characterRequestId) return;
+        cardAvatar.hidden = true;
+        if (cardFallback) cardFallback.hidden = false;
+        console.warn(`Não foi possível carregar o avatar Roblox ${robloxId} no cartão.`);
+      };
+      cardAvatar.src = avatarUrl.href;
+    }
   } catch (error) {
     if (requestId === characterRequestId) {
       characterImage.hidden = true;
@@ -336,7 +353,7 @@ function renderProfile(container, username, robloxId) {
   container.replaceChildren();
 
   const avatar = document.createElement("span");
-  avatar.className = "success-avatar";
+  avatar.className = "preview-avatar avatar-fallback";
   avatar.setAttribute("aria-hidden", "true");
   avatar.textContent = username.slice(0, 1).toUpperCase();
 
@@ -350,21 +367,68 @@ function renderProfile(container, username, robloxId) {
   container.append(avatar, details);
 }
 
-function showLinkedAccount(account, alreadyLinked = false) {
-  foundUsername = account.roblox_username;
-  setGreeting(account.roblox_username);
-  void showCharacter(account.roblox_id);
-  renderProfile(
-    document.querySelector("#success-profile"),
-    account.roblox_username,
-    account.roblox_id
-  );
-  document.querySelector("#linked-date").textContent = account.linked_at
+function renderOperatorCard(account) {
+  const card = document.querySelector("#success-profile");
+  const header = document.createElement("div");
+  header.className = "operator-card-head";
+
+  const brand = document.createElement("span");
+  brand.className = "operator-card-brand";
+  brand.textContent = "SNIPER DUELS · OPERADOR";
+
+  const verified = document.createElement("span");
+  verified.className = "verified-badge";
+  verified.innerHTML = '<span aria-hidden="true">✓</span> Verificado';
+  header.append(brand, verified);
+
+  const body = document.createElement("div");
+  body.className = "operator-card-body";
+  const avatar = document.createElement("div");
+  avatar.className = "operator-card-avatar";
+  const fallback = document.createElement("span");
+  fallback.className = "operator-avatar-fallback";
+  fallback.textContent = account.roblox_username.slice(0, 1).toUpperCase();
+  const image = document.createElement("img");
+  image.alt = `Avatar Roblox de ${account.roblox_username}`;
+  image.hidden = true;
+  avatar.append(fallback, image);
+
+  const details = document.createElement("div");
+  details.className = "operator-card-info";
+  const label = document.createElement("span");
+  label.className = "operator-card-label";
+  label.textContent = "IDENTIDADE ROBLOX";
+  const username = document.createElement("strong");
+  username.className = "operator-card-name";
+  username.textContent = account.roblox_username;
+  const identifier = document.createElement("span");
+  identifier.className = "operator-card-id";
+  identifier.textContent = `@${account.roblox_username} · ID ${account.roblox_id}`;
+  details.append(label, username, identifier);
+  body.append(avatar, details);
+
+  const footer = document.createElement("div");
+  footer.className = "operator-card-foot";
+  const status = document.createElement("span");
+  status.textContent = "VÍNCULO CONFIRMADO";
+  const date = document.createElement("time");
+  date.id = "linked-date";
+  date.textContent = account.linked_at
     ? new Intl.DateTimeFormat("pt-BR", {
       dateStyle: "medium",
       timeStyle: "short"
     }).format(new Date(account.linked_at))
     : "Agora";
+  footer.append(status, date);
+  card.replaceChildren(header, body, footer);
+  return { image, fallback };
+}
+
+function showLinkedAccount(account, alreadyLinked = false) {
+  foundUsername = account.roblox_username;
+  setGreeting(account.roblox_username);
+  const cardAvatar = renderOperatorCard(account);
+  void showCharacter(account.roblox_id, cardAvatar.image, cardAvatar.fallback);
   document.querySelector("#success-panel h3").textContent = alreadyLinked
     ? "Sua conta já está vinculada"
     : "Conta vinculada com sucesso";
@@ -379,6 +443,12 @@ function showLinkedAccount(account, alreadyLinked = false) {
     : "<span></span> Discord conectado";
   if (!alreadyLinked) celebrateSuccess();
   showStep(4);
+  showToast(
+    alreadyLinked
+      ? `${account.roblox_username} já vinculado`
+      : `${account.roblox_username} vinculado`,
+    "success"
+  );
 }
 
 function renderRobloxPreview(attempt) {
@@ -552,6 +622,7 @@ copyButton.addEventListener("click", async () => {
     await navigator.clipboard.writeText(linkAttempt.code);
     copyButton.textContent = "Copiado";
     playSound("click");
+    showToast("Código copiado", "success");
     window.setTimeout(() => {
       copyButton.textContent = "Copiar";
     }, 1400);
@@ -635,6 +706,41 @@ soundToggle.addEventListener("click", () => {
 
 if (!window.AudioContext) soundToggle.hidden = true;
 
+document.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) return;
+  if (!event.target.closest(".primary-button, .copy-button") || !event.clientX) return;
+
+  const hitmarker = document.createElement("span");
+  hitmarker.className = "hitmarker";
+  hitmarker.setAttribute("aria-hidden", "true");
+  hitmarker.style.left = `${event.clientX}px`;
+  hitmarker.style.top = `${event.clientY}px`;
+  document.body.append(hitmarker);
+  window.setTimeout(() => hitmarker.remove(), 250);
+});
+
+function playEntryScope() {
+  const storageKey = "sniper-duels-entry-scope-seen";
+  try {
+    if (sessionStorage.getItem(storageKey)) {
+      entryScope.remove();
+      return;
+    }
+    sessionStorage.setItem(storageKey, "1");
+  } catch (error) {
+    console.warn("Não foi possível guardar o estado da animação de entrada.", error);
+  }
+
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    entryScope.remove();
+    return;
+  }
+
+  entryScope.classList.add("playing");
+  entryScope.addEventListener("animationend", () => entryScope.remove(), { once: true });
+  window.setTimeout(() => entryScope.remove(), 850);
+}
+
 if (window.matchMedia("(min-width: 801px) and (pointer: fine)").matches) {
   document.addEventListener("pointermove", (event) => {
     aimCursor.style.left = `${event.clientX}px`;
@@ -649,4 +755,5 @@ document.querySelector("#finish-button").addEventListener("click", () => {
   showToast("Vínculo concluído. Pode fechar esta guia e voltar ao Discord.");
 });
 
+playEntryScope();
 initialize();
