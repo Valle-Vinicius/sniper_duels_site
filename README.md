@@ -75,4 +75,5 @@ notificações estilo killfeed e um cartão de operador verificado no sucesso.
 Os avatares públicos são obtidos pela função Vercel `/api/avatar`, independente
 do bot, e exibidos pelo endpoint de imagem da mesma origem `/api/avatar-image`
 para evitar falhas de carregamento direto do CDN no navegador. As respostas
-ficam em cache por cinco minutos.
+ficam em cache por cinco minutos. Na etapa de verificação, um tutorial ilustrado
+mostra como abrir “Sobre”, colar o código e salvar a bio.

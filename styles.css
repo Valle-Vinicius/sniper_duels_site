@@ -849,6 +849,111 @@ h3 {
   font-size: 10px;
 }
 
+.profile-tutorial {
+  margin: 17px 0;
+  padding: 13px;
+  border: 1px solid rgba(167, 139, 250, 0.2);
+  border-radius: 11px;
+  background: rgba(10, 10, 16, 0.52);
+}
+
+.tutorial-heading {
+  margin-bottom: 11px;
+}
+
+.tutorial-kicker {
+  color: #ae98ec;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+}
+
+.tutorial-heading h4 {
+  margin: 4px 0 0;
+  color: #f1edf9;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.tutorial-steps {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  list-style: none;
+}
+
+.tutorial-step {
+  padding: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.tutorial-step-heading {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+}
+
+.tutorial-number {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(167, 139, 250, 0.38);
+  border-radius: 7px;
+  background: rgba(137, 106, 216, 0.12);
+  color: #d3c4ff;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.tutorial-step h5 {
+  margin: 1px 0 3px;
+  color: #eeeaf7;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.tutorial-step p {
+  margin: 0;
+  color: #a7a2b2;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.tutorial-step img {
+  width: 100%;
+  height: auto;
+  margin-top: 9px;
+  display: block;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 7px;
+}
+
+.tutorial-about-image {
+  max-height: 82px;
+  object-fit: contain;
+  object-position: left center;
+  background: #f7f7f9;
+}
+
+.tutorial-save-image {
+  max-height: 250px;
+  object-fit: contain;
+  background: #f7f7f9;
+}
+
+.tutorial-link {
+  margin: 8px 0 0;
+  font-size: 10px;
+}
+
 .text-link {
   margin: 12px 0 15px;
   display: inline-flex;
