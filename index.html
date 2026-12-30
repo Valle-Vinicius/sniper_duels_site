@@ -18,14 +18,14 @@
       <span class="brand-mark">SD</span>
       <span>SNIPER <b>DUELS</b></span>
     </a>
-    <span class="preview-pill"><span></span> Prévia da interface</span>
+    <span id="discord-status" class="preview-pill"><span></span> Não conectado</span>
   </header>
 
   <main class="page">
     <section class="intro">
-      <div class="eyebrow"><span class="eyebrow-line"></span> CONTA E SEGURANÇA</div>
-      <h1>Seu perfil.<br><span>Seu progresso.</span></h1>
-      <p>Vincule seu Roblox para acessar os recursos do Sniper Duels pelo Discord.</p>
+      <div class="eyebrow"><span class="eyebrow-line"></span> <span id="intro-kicker">CONTA E SEGURANÇA</span></div>
+      <h1 id="intro-title">Seu perfil.<br><span>Seu progresso.</span></h1>
+      <p id="intro-copy">Vincule seu Roblox para acessar os recursos do Sniper Duels pelo Discord.</p>
 
       <div class="trust-list">
         <div><span class="trust-icon">✓</span><span>Sem senha Roblox</span></div>
@@ -57,7 +57,17 @@
         </div>
       </nav>
 
-      <form id="username-form" class="flow-panel">
+      <section id="login-panel" class="flow-panel auth-panel" hidden>
+        <div class="discord-mark" aria-hidden="true">D</div>
+        <h3>Entre com o Discord</h3>
+        <p class="panel-copy">O login identifica qual conta Discord receberá o vínculo. A gente não pede sua senha do Discord diretamente.</p>
+        <a id="discord-login" class="primary-button discord-button" href="/api/auth/discord">
+          Continuar com Discord <span aria-hidden="true">→</span>
+        </a>
+        <p id="login-error" class="form-error" role="alert"></p>
+      </section>
+
+      <form id="username-form" class="flow-panel" hidden>
         <label for="roblox-username">Qual é seu username Roblox?</label>
         <span class="field-hint">Use o nome de usuário, não o nome de exibição.</span>
         <div class="input-wrap">
@@ -70,9 +80,12 @@
             minlength="3"
             maxlength="20"
             autocomplete="off"
+            spellcheck="false"
             required
           >
+          <span id="field-status" class="field-status" aria-hidden="true"></span>
         </div>
+        <div id="profile-preview" class="profile-preview" hidden aria-live="polite"></div>
         <p id="form-error" class="form-error" role="alert"></p>
         <button class="primary-button" type="submit">
           Continuar <span aria-hidden="true">→</span>
@@ -88,7 +101,7 @@
         <h3>Confirme que a conta é sua</h3>
         <p class="panel-copy">Adicione este código à bio pública do seu perfil Roblox. Depois, volte aqui.</p>
         <div class="code-box">
-          <code>DEMO-1234</code>
+          <code id="verification-code">—</code>
           <button id="copy-code" class="copy-button" type="button">Copiar</button>
         </div>
         <a id="roblox-profile-link" class="text-link" href="https://www.roblox.com/" target="_blank" rel="noreferrer">
@@ -96,22 +109,33 @@
         </a>
         <div class="notice">
           <span class="notice-icon">i</span>
-          <p>O código mostrado é ilustrativo. A validação real precisa ser feita pelo bot.</p>
+          <p>Seu inventário não precisa estar público. O bot só confirma o código na bio e a existência do perfil no Sniper Duels.</p>
         </div>
+        <p id="verification-error" class="form-error" role="alert"></p>
         <button id="simulate-continue" class="primary-button" type="button">
-          Já atualizei minha bio <span aria-hidden="true">→</span>
+          Já atualizei minha bio <span aria-hidden="true">✓</span>
         </button>
       </section>
 
       <section id="backend-panel" class="flow-panel backend-panel" hidden>
-        <div class="back-row">
-          <button class="back-button" id="back-to-verification" type="button" aria-label="Voltar">←</button>
-          <span>PRÓXIMA ETAPA</span>
+        <div class="backend-icon loading-icon" aria-hidden="true"></div>
+        <h3>Verificando sua conta</h3>
+        <p class="panel-copy">Confirmando o código da bio e verificando se o perfil existe no Sniper Duels.</p>
+        <div class="status-row"><span class="status-dot"></span> Aguarde um instante</div>
+      </section>
+
+      <section id="success-panel" class="flow-panel success-panel" hidden>
+        <div class="success-check" aria-hidden="true">✓</div>
+        <h3>Conta vinculada com sucesso</h3>
+        <p class="panel-copy">Sua identidade está pronta para ser usada no Sniper Duels.</p>
+        <div id="success-profile" class="success-profile"></div>
+        <div class="success-meta">
+          <span>Data da vinculação</span>
+          <strong id="linked-date"></strong>
         </div>
-        <div class="backend-icon" aria-hidden="true">⌘</div>
-        <h3>Conecte o backend do bot</h3>
-        <p class="panel-copy">A interface está pronta para a prévia. Para gerar códigos reais, consultar a bio e salvar vínculos, falta conectá-la com segurança ao serviço do bot.</p>
-        <div class="status-row"><span class="status-dot"></span> Nenhum vínculo foi criado</div>
+        <button id="finish-button" class="primary-button" type="button">
+          Concluir <span aria-hidden="true">→</span>
+        </button>
       </section>
 
       <div class="card-bottom">

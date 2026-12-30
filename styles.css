@@ -24,8 +24,12 @@ body {
   margin: 0;
   overflow-x: hidden;
   background:
-    radial-gradient(ellipse at 50% 45%, rgba(84, 55, 152, 0.12), transparent 44%),
+    radial-gradient(circle at 18% 32%, rgba(120, 77, 210, 0.09), transparent 24rem),
+    radial-gradient(circle at 78% 58%, rgba(76, 62, 158, 0.08), transparent 28rem),
+    linear-gradient(rgba(255, 255, 255, 0.012) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.012) 1px, transparent 1px),
     #0b0b12;
+  background-size: auto, auto, 36px 36px, 36px 36px, auto;
 }
 
 button,
@@ -121,6 +125,34 @@ a {
   border-radius: 50%;
   background: #b497ff;
   box-shadow: 0 0 12px rgba(180, 151, 255, 0.85);
+}
+
+.auth-panel {
+  text-align: center;
+}
+
+.discord-mark {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 15px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(167, 139, 250, 0.25);
+  border-radius: 16px;
+  background: rgba(120, 87, 205, 0.15);
+  color: #d3c4ff;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.discord-button {
+  color: #fff;
+  text-decoration: none;
+}
+
+.discord-button[hidden] {
+  display: none;
 }
 
 .page {
@@ -222,7 +254,8 @@ h1 span {
     var(--panel);
   box-shadow:
     0 24px 80px rgba(0, 0, 0, 0.33),
-    inset 0 1px rgba(255, 255, 255, 0.045);
+    inset 0 1px rgba(255, 255, 255, 0.055),
+    0 0 0 1px rgba(167, 139, 250, 0.025);
 }
 
 .link-card::before {
@@ -349,6 +382,112 @@ h2 {
   transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
+.input-wrap.valid {
+  border-color: rgba(108, 219, 170, 0.48);
+}
+
+.field-status {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.field-status.valid {
+  background: rgba(74, 190, 137, 0.14);
+  color: #85dfb7;
+}
+
+.field-status.invalid {
+  background: rgba(255, 126, 147, 0.12);
+  color: #ff9bac;
+}
+
+.profile-preview {
+  min-height: 66px;
+  margin-top: 10px;
+  padding: 9px 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid rgba(167, 139, 250, 0.15);
+  border-radius: 10px;
+  background: rgba(137, 106, 216, 0.055);
+  animation: panel-in 180ms ease both;
+}
+
+.preview-avatar {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatar-fallback {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #7d5bc8, #3f315f);
+  color: white;
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 700;
+}
+
+.preview-copy {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  flex: 1;
+}
+
+.preview-copy strong {
+  overflow: hidden;
+  color: #f1edf9;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-copy span {
+  overflow: hidden;
+  color: #918c9f;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.found-badge {
+  padding: 5px 7px;
+  border: 1px solid rgba(105, 211, 165, 0.17);
+  border-radius: 99px;
+  background: rgba(70, 168, 123, 0.08);
+  color: #88dcb7;
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.preview-line {
+  width: 80%;
+  height: 9px;
+  border-radius: 99px;
+}
+
+.preview-line.short {
+  width: 55%;
+  height: 7px;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, rgba(255,255,255,.04), rgba(255,255,255,.09), rgba(255,255,255,.04));
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+
 .input-wrap:focus-within {
   border-color: rgba(167, 139, 250, 0.72);
   box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.1);
@@ -402,6 +541,22 @@ h2 {
 .primary-button:hover {
   filter: brightness(1.11);
   transform: translateY(-1px);
+}
+
+.primary-button:disabled {
+  cursor: wait;
+  filter: saturate(.7);
+  opacity: .78;
+  transform: none;
+}
+
+.button-spinner {
+  width: 13px;
+  height: 13px;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
 }
 
 .primary-button span {
@@ -552,6 +707,13 @@ h3 {
   font-size: 24px;
 }
 
+.loading-icon {
+  border: 2px solid rgba(167, 139, 250, 0.2);
+  border-top-color: #bca7f7;
+  border-radius: 50%;
+  animation: spin 850ms linear infinite;
+}
+
 .backend-panel .panel-copy {
   max-width: 340px;
   margin: 0 auto 18px;
@@ -574,6 +736,90 @@ h3 {
   height: 6px;
   background: #d9a95e;
   box-shadow: 0 0 9px rgba(217, 169, 94, 0.6);
+}
+
+.success-panel {
+  text-align: center;
+  animation: panel-in 220ms ease both;
+}
+
+.success-check {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 14px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(112, 222, 174, 0.38);
+  border-radius: 50%;
+  background: rgba(70, 168, 123, 0.12);
+  box-shadow: 0 0 28px rgba(70, 168, 123, 0.12);
+  color: #86dfb6;
+  font-size: 23px;
+}
+
+.success-profile {
+  margin: 14px 0 10px;
+  padding: 11px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid rgba(167, 139, 250, 0.14);
+  border-radius: 10px;
+  background: rgba(137, 106, 216, 0.06);
+  text-align: left;
+}
+
+.success-avatar {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #9170df, #513b82);
+  color: white;
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 700;
+}
+
+.success-profile div {
+  display: grid;
+  gap: 3px;
+}
+
+.success-profile strong {
+  font-size: 12px;
+}
+
+.success-profile div span {
+  color: #918c9f;
+  font-size: 10px;
+}
+
+.success-meta {
+  margin-bottom: 14px;
+  display: flex;
+  justify-content: space-between;
+  color: #777386;
+  font-size: 9px;
+}
+
+.success-meta strong {
+  color: #aaa4b9;
+  font-weight: 500;
+}
+
+@keyframes panel-in {
+  from { opacity: 0; transform: translateX(8px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes shimmer {
+  to { background-position: -200% 0; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 [hidden] {

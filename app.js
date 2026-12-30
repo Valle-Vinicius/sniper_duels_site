@@ -1,23 +1,73 @@
 const usernameForm = document.querySelector("#username-form");
 const usernameInput = document.querySelector("#roblox-username");
 const errorMessage = document.querySelector("#form-error");
+const loginPanel = document.querySelector("#login-panel");
+const loginError = document.querySelector("#login-error");
 const verificationPanel = document.querySelector("#verification-panel");
 const backendPanel = document.querySelector("#backend-panel");
+const successPanel = document.querySelector("#success-panel");
 const indicators = [...document.querySelectorAll("[data-step-indicator]")];
 const toast = document.querySelector("#toast");
+const profilePreview = document.querySelector("#profile-preview");
+const fieldStatus = document.querySelector("#field-status");
+const discordStatus = document.querySelector("#discord-status");
+const submitButton = usernameForm.querySelector(".primary-button");
+const verifyButton = document.querySelector("#simulate-continue");
+const copyButton = document.querySelector("#copy-code");
 let toastTimeout;
+let linkAttempt = null;
+let linkedAccount = null;
+
+const introContent = {
+  1: {
+    kicker: "CONTA E SEGURANÇA",
+    title: "Seu perfil.<br><span>Seu progresso.</span>",
+    copy: "Vincule seu Roblox para acessar os recursos do Sniper Duels pelo Discord."
+  },
+  2: {
+    kicker: "PROVA DE PROPRIEDADE",
+    title: "Confirme.<br><span>Em poucos passos.</span>",
+    copy: "Publique o código temporário no seu perfil. Não pedimos senha ou dados privados."
+  },
+  3: {
+    kicker: "VERIFICAÇÃO SEGURA",
+    title: "Só mais um<br><span>instante.</span>",
+    copy: "Estamos confirmando o código e o perfil no Sniper Duels."
+  },
+  4: {
+    kicker: "VINCULAÇÃO CONCLUÍDA",
+    title: "Identidade confirmada.<br><span>Bem-vindo.</span>",
+    copy: "Sua conta Roblox está pronta para aparecer nos recursos do Sniper Duels."
+  }
+};
 
 function showStep(step) {
+  loginPanel.hidden = step !== 0;
   usernameForm.hidden = step !== 1;
   verificationPanel.hidden = step !== 2;
   backendPanel.hidden = step !== 3;
+  successPanel.hidden = step !== 4;
 
   indicators.forEach((indicator) => {
-    const active = Number(indicator.dataset.stepIndicator) === step;
-    const complete = Number(indicator.dataset.stepIndicator) < step;
+    const indicatorStep = Number(indicator.dataset.stepIndicator);
+    const active = indicatorStep === Math.min(Math.max(step, 1), 3);
+    const complete = indicatorStep < Math.min(step, 3);
     indicator.classList.toggle("active", active);
     indicator.classList.toggle("complete", complete);
   });
+
+  if (step === 0) {
+    document.querySelector("#intro-kicker").textContent = "CONTA E SEGURANÇA";
+    document.querySelector("#intro-title").innerHTML = "Seu perfil.<br><span>Seu progresso.</span>";
+    document.querySelector("#intro-copy").textContent =
+      "Entre com Discord para vincular sua conta Roblox com segurança.";
+    return;
+  }
+
+  const intro = introContent[step];
+  document.querySelector("#intro-kicker").textContent = intro.kicker;
+  document.querySelector("#intro-title").innerHTML = intro.title;
+  document.querySelector("#intro-copy").textContent = intro.copy;
 }
 
 function showToast(message) {
@@ -26,47 +76,270 @@ function showToast(message) {
   window.clearTimeout(toastTimeout);
   toastTimeout = window.setTimeout(() => {
     toast.classList.remove("visible");
-  }, 2400);
+  }, 2600);
 }
 
-usernameForm.addEventListener("submit", (event) => {
+function setButtonLoading(button, label, loading) {
+  button.disabled = loading;
+  button.innerHTML = loading
+    ? `${label} <span class="button-spinner" aria-hidden="true"></span>`
+    : `${label} <span aria-hidden="true">→</span>`;
+}
+
+async function apiRequest(path, options = {}) {
+  const headers = new Headers(options.headers || {});
+  if (options.body !== undefined) headers.set("Content-Type", "application/json");
+
+  let response;
+  try {
+    response = await fetch(path, {
+      ...options,
+      headers,
+      credentials: "same-origin",
+      cache: "no-store",
+      body: options.body === undefined ? undefined : JSON.stringify(options.body)
+    });
+  } catch {
+    throw new Error("backend_unavailable");
+  }
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(data.error || "request_failed");
+    error.status = response.status;
+    error.messageForUser = data.message;
+    throw error;
+  }
+  return data;
+}
+
+function friendlyError(error) {
+  const messages = {
+    authentication_required: "Entre com sua conta Discord para continuar.",
+    invalid_username: "Confira o username Roblox e tente novamente.",
+    roblox_lookup_failed: "Não encontrei esse username ou o Roblox está indisponível.",
+    discord_already_linked: "Sua conta Discord já tem uma conta Roblox vinculada.",
+    roblox_already_linked: "Essa conta Roblox já está vinculada a outro Discord.",
+    rate_limited: "Aguarde alguns segundos antes de tentar novamente.",
+    code_not_found: "Ainda não encontrei o código na bio pública. Confira se salvou a bio e tente de novo.",
+    attempt_expired: "O código expirou. Inicie a vinculação novamente.",
+    bio_lookup_failed: "Não foi possível consultar a bio agora. Tente novamente.",
+    sniper_profile_unavailable: "Não consegui confirmar o perfil no Sniper Duels. Confira se ele existe e tente novamente.",
+    storage_unavailable: "O serviço de vínculos está indisponível no momento.",
+    backend_unavailable: "Não consegui conectar ao serviço de vinculação.",
+    invalid_origin: "A origem desta página não está autorizada pelo backend."
+  };
+  return messages[error.message] || error.messageForUser ||
+    "Ocorreu um erro. Tente novamente em instantes.";
+}
+
+function renderProfile(container, username, robloxId) {
+  container.replaceChildren();
+
+  const avatar = document.createElement("span");
+  avatar.className = "success-avatar";
+  avatar.setAttribute("aria-hidden", "true");
+  avatar.textContent = username.slice(0, 1).toUpperCase();
+
+  const details = document.createElement("div");
+  const displayName = document.createElement("strong");
+  displayName.textContent = username;
+  const identifier = document.createElement("span");
+  identifier.textContent = `@${username} · ID ${robloxId}`;
+  details.append(displayName, identifier);
+  container.append(avatar, details);
+}
+
+function showLinkedAccount(account, alreadyLinked = false) {
+  linkedAccount = account;
+  renderProfile(
+    document.querySelector("#success-profile"),
+    account.roblox_username,
+    account.roblox_id
+  );
+  document.querySelector("#linked-date").textContent = account.linked_at
+    ? new Intl.DateTimeFormat("pt-BR", {
+      dateStyle: "medium",
+      timeStyle: "short"
+    }).format(new Date(account.linked_at))
+    : "Agora";
+  document.querySelector("#success-panel h3").textContent = alreadyLinked
+    ? "Sua conta já está vinculada"
+    : "Conta vinculada com sucesso";
+  document.querySelector("#success-panel .panel-copy").textContent =
+    alreadyLinked
+      ? "Este é o vínculo Roblox atualmente associado ao seu Discord."
+      : "Sua identidade está pronta para ser usada no Sniper Duels.";
+  document.querySelector("#finish-button").innerHTML =
+    'Sair <span aria-hidden="true">→</span>';
+  discordStatus.innerHTML = "<span></span> Discord conectado";
+  showStep(4);
+}
+
+function renderRobloxPreview(attempt) {
+  fieldStatus.className = "field-status valid";
+  fieldStatus.textContent = "✓";
+  profilePreview.hidden = false;
+  profilePreview.className = "profile-preview found";
+  renderProfile(
+    profilePreview,
+    attempt.roblox_username,
+    attempt.roblox_id
+  );
+  const badge = document.createElement("span");
+  badge.className = "found-badge";
+  badge.textContent = "Encontrada";
+  profilePreview.append(badge);
+}
+
+async function initialize() {
+  showStep(0);
+  loginPanel.hidden = true;
+  loginError.textContent = "";
+  const authParams = new URLSearchParams(location.search);
+  if (authParams.has("auth")) {
+    if (authParams.get("auth") === "failed") {
+      loginError.textContent =
+        "O login com Discord não foi concluído. Tente novamente.";
+    }
+    history.replaceState(null, "", location.pathname);
+  }
+
+  try {
+    const session = await apiRequest("/api/me");
+    if (!session.authenticated) {
+      discordStatus.innerHTML = "<span></span> Não conectado";
+      showStep(0);
+      return;
+    }
+
+    discordStatus.innerHTML = "<span></span> Discord conectado";
+    if (session.linked) {
+      showLinkedAccount(session.linked, true);
+    } else {
+      const pendingResponse = await apiRequest("/api/link/pending");
+      if (pendingResponse.pending) {
+        linkAttempt = pendingResponse.pending;
+        usernameInput.value = linkAttempt.roblox_username;
+        document.querySelector("#verification-code").textContent =
+          linkAttempt.code;
+        document.querySelector("#roblox-profile-link").href =
+          linkAttempt.profile_url;
+        renderRobloxPreview(linkAttempt);
+        showStep(2);
+      } else {
+        showStep(1);
+        usernameInput.focus();
+      }
+    }
+  } catch {
+    loginPanel.hidden = false;
+    document.querySelector("#discord-login").hidden = true;
+    loginError.textContent =
+      "O backend não respondeu. A vinculação real ainda não está disponível.";
+    document.querySelector("#intro-kicker").textContent = "SERVIÇO INDISPONÍVEL";
+    document.querySelector("#intro-title").innerHTML =
+      "Backend<br><span>não conectado.</span>";
+    document.querySelector("#intro-copy").textContent =
+      "A interface está pronta, mas o bot precisa estar online e configurado para iniciar a vinculação.";
+  }
+}
+
+usernameForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const username = usernameInput.value.trim();
-
-  if (username.length < 3 || username.length > 20) {
-    errorMessage.textContent = "O username precisa ter entre 3 e 20 caracteres.";
+  if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) {
+    errorMessage.textContent = "Use entre 3 e 20 caracteres: letras, números ou _.";
     usernameInput.focus();
     return;
   }
 
   errorMessage.textContent = "";
-  const profileLink = document.querySelector("#roblox-profile-link");
-  profileLink.href = `https://www.roblox.com/search/users?keyword=${encodeURIComponent(username)}`;
-  showStep(2);
+  setButtonLoading(submitButton, "Localizando perfil", true);
+  try {
+    linkAttempt = await apiRequest("/api/link/start", {
+      method: "POST",
+      body: { username }
+    });
+    document.querySelector("#verification-code").textContent = linkAttempt.code;
+    document.querySelector("#roblox-profile-link").href = linkAttempt.profile_url;
+    document.querySelector("#verification-panel .panel-copy").textContent =
+      `Adicione o código à bio pública de @${linkAttempt.roblox_username}. O código expira em 15 minutos.`;
+    renderRobloxPreview(linkAttempt);
+    showStep(2);
+  } catch (error) {
+    errorMessage.textContent = friendlyError(error);
+    if (error.status === 401) showStep(0);
+  } finally {
+    setButtonLoading(submitButton, "Continuar", false);
+  }
 });
 
-document.querySelector("#back-to-username").addEventListener("click", () => {
+document.querySelector("#back-to-username").addEventListener("click", async () => {
+  try {
+    await apiRequest("/api/link/cancel", { method: "POST" });
+  } catch (error) {
+    showToast(friendlyError(error));
+    return;
+  }
+  linkAttempt = null;
+  document.querySelector("#verification-code").textContent = "—";
+  profilePreview.hidden = true;
+  fieldStatus.textContent = "";
   showStep(1);
   usernameInput.focus();
 });
 
-document.querySelector("#back-to-verification").addEventListener("click", () => {
-  showStep(2);
-});
-
-document.querySelector("#copy-code").addEventListener("click", async (event) => {
-  const button = event.currentTarget;
+copyButton.addEventListener("click", async () => {
+  if (!linkAttempt?.code) return;
   try {
-    await navigator.clipboard.writeText("DEMO-1234");
-    button.textContent = "Copiado";
+    await navigator.clipboard.writeText(linkAttempt.code);
+    copyButton.textContent = "Copiado";
     window.setTimeout(() => {
-      button.textContent = "Copiar";
+      copyButton.textContent = "Copiar";
     }, 1400);
   } catch {
     showToast("Não foi possível copiar. Selecione o código manualmente.");
   }
 });
 
-document.querySelector("#simulate-continue").addEventListener("click", () => {
+verifyButton.addEventListener("click", async () => {
+  setButtonLoading(verifyButton, "Verificando", true);
   showStep(3);
+  try {
+    const result = await apiRequest("/api/link/verify", { method: "POST" });
+    showLinkedAccount({
+      roblox_id: result.roblox_id,
+      roblox_username: result.roblox_username,
+      linked_at: result.linked_at
+    });
+    linkAttempt = null;
+  } catch (error) {
+    showStep(2);
+    document.querySelector("#verification-error").textContent =
+      friendlyError(error);
+    if (error.status === 410) {
+      linkAttempt = null;
+      document.querySelector("#verification-code").textContent = "Expirado";
+    }
+  } finally {
+    setButtonLoading(verifyButton, "Já atualizei minha bio", false);
+  }
 });
+
+document.querySelector("#finish-button").addEventListener("click", async () => {
+  try {
+    await apiRequest("/api/auth/logout", { method: "POST" });
+    linkedAccount = null;
+    linkAttempt = null;
+    usernameForm.reset();
+    profilePreview.hidden = true;
+    errorMessage.textContent = "";
+    discordStatus.innerHTML = "<span></span> Não conectado";
+    showStep(0);
+  } catch (error) {
+    showToast(friendlyError(error));
+  }
+});
+
+initialize();
