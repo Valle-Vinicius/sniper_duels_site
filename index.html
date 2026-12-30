@@ -13,20 +13,41 @@
 <body>
   <div class="ambient ambient-one" aria-hidden="true"></div>
   <div class="ambient ambient-two" aria-hidden="true"></div>
+  <div class="weapon-ornament weapon-one" aria-hidden="true"></div>
+  <div class="weapon-ornament weapon-two" aria-hidden="true"></div>
+  <div id="aim-cursor" class="aim-cursor" aria-hidden="true"></div>
 
   <header class="topbar">
     <a class="brand" href="#" aria-label="Sniper Duels início">
       <span class="brand-mark">SD</span>
       <span>SNIPER <b>DUELS</b></span>
     </a>
-    <span id="discord-status" class="preview-pill"><span></span> Não conectado</span>
+    <div class="topbar-actions">
+      <button id="sound-toggle" class="sound-toggle" type="button" aria-pressed="true">
+        Som: ligado
+      </button>
+      <span id="discord-status" class="preview-pill"><span></span> Não conectado</span>
+    </div>
   </header>
+
+  <div id="demo-banner" class="demo-banner" hidden>
+    DEMONSTRAÇÃO — nenhum vínculo será salvo; o avatar exibido é de exemplo.
+  </div>
 
   <main class="page">
     <section class="intro">
       <div class="eyebrow"><span class="eyebrow-line"></span> <span id="intro-kicker">CONTA E SEGURANÇA</span></div>
       <h1 id="intro-title">Seu perfil.<br><span>Seu progresso.</span></h1>
       <p id="intro-copy">Vincule seu Roblox para acessar os recursos do Sniper Duels pelo Discord.</p>
+
+      <div id="character" class="character">
+        <div id="character-silhouette" class="character-silhouette" role="img" aria-label="Avatar Roblox misterioso">
+          <span class="silhouette-head"></span>
+          <span class="silhouette-body"></span>
+          <span class="silhouette-question">?</span>
+        </div>
+        <img id="character-img" alt="Seu personagem Roblox" hidden>
+      </div>
 
       <div class="trust-list">
         <div><span class="trust-icon">✓</span><span>Sem senha Roblox</span></div>
@@ -54,7 +75,7 @@
         </div>
         <span class="step-connector"></span>
         <div class="step" data-step-indicator="3">
-          <span class="step-number">3</span><span>Concluir</span>
+          <span class="step-number">3</span><span>Cadastro</span>
         </div>
       </nav>
 
@@ -66,7 +87,7 @@
       </section>
 
       <section id="loading-panel" class="flow-panel state-panel" hidden>
-        <div class="backend-icon loading-icon" aria-hidden="true"></div>
+        <div class="scope-loader" aria-hidden="true"></div>
         <h3>Carregando</h3>
         <p class="panel-copy">Validando seu link e preparando o processo de vinculação.</p>
       </section>
@@ -99,14 +120,6 @@
           <span id="field-status" class="field-status" aria-hidden="true"></span>
         </div>
         <p id="form-error" class="form-error" role="alert"></p>
-        <div class="account-shortcuts" aria-label="Links úteis para vincular sua conta">
-          <a href="https://sniperduels.org/api/v1/auth/roblox/start?remember=true&amp;returnTo=%2Faccount" target="_blank" rel="noreferrer">
-            Entrar no Sniper Duels <span aria-hidden="true">↗</span>
-          </a>
-          <a href="https://www.roblox.com/pt/users/profile/edit" target="_blank" rel="noreferrer">
-            Editar o sobre do perfil Roblox <span aria-hidden="true">↗</span>
-          </a>
-        </div>
         <button class="primary-button" type="submit">
           Continuar <span aria-hidden="true">→</span>
         </button>
@@ -128,20 +141,39 @@
         <a id="roblox-profile-link" class="text-link" href="https://www.roblox.com/" target="_blank" rel="noreferrer">
           Abrir perfil Roblox <span aria-hidden="true">↗</span>
         </a>
+        <a id="roblox-edit-link" class="text-link" href="https://www.roblox.com/pt/users/profile/edit" target="_blank" rel="noreferrer">
+          Editar o sobre do perfil Roblox <span aria-hidden="true">↗</span>
+        </a>
         <div class="notice">
           <span class="notice-icon">i</span>
           <p>O bot confirma o código na bio pública do Roblox e valida o perfil no Sniper Duels. Não precisa deixar o inventário público.</p>
         </div>
         <p id="verification-error" class="form-error" role="alert"></p>
-        <button id="simulate-continue" class="primary-button" type="button">
-          Já atualizei minha bio <span aria-hidden="true">✓</span>
+        <button id="continue-to-registration" class="primary-button" type="button">
+          Continuar para cadastro <span aria-hidden="true">→</span>
         </button>
       </section>
 
-      <section id="backend-panel" class="flow-panel backend-panel" hidden>
-        <div class="backend-icon loading-icon" aria-hidden="true"></div>
-        <h3>Verificando sua conta</h3>
-        <p class="panel-copy">Confirmando o código da bio e verificando se o perfil existe no Sniper Duels.</p>
+      <section id="backend-panel" class="flow-panel registration-panel" hidden>
+        <div class="back-row">
+          <button class="back-button" id="back-to-verification" type="button" aria-label="Voltar">←</button>
+          <span>CADASTRO SNIPER DUELS</span>
+        </div>
+        <h3>Crie seu perfil no Sniper Duels</h3>
+        <p class="panel-copy">Abra o cadastro, conclua seu perfil e depois volte aqui para confirmar. A consulta só acontece quando você clicar no botão abaixo.</p>
+        <a id="sniper-registration-link" class="text-link" href="https://sniperduels.org/api/v1/auth/roblox/start?remember=true&amp;returnTo=%2Faccount" target="_blank" rel="noreferrer">
+          Cadastrar ou entrar no Sniper Duels <span aria-hidden="true">↗</span>
+        </a>
+        <p id="registration-error" class="form-error" role="alert"></p>
+        <button id="verify-registration" class="primary-button" type="button">
+          Já fiz meu cadastro — confirmar <span aria-hidden="true">✓</span>
+        </button>
+      </section>
+
+      <section id="checking-panel" class="flow-panel backend-panel" hidden>
+        <div class="scope-loader" aria-hidden="true"></div>
+        <h3>Consultando suas contas</h3>
+        <p class="panel-copy">Confirmando o código na bio e procurando seu cadastro no Sniper Duels.</p>
         <div class="status-row"><span class="status-dot"></span> Aguarde um instante</div>
       </section>
 
@@ -174,5 +206,8 @@
   </footer>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="shot-effect" class="shot-effect" aria-hidden="true">
+    <span class="shot-reticle"></span>
+  </div>
 </body>
 </html>

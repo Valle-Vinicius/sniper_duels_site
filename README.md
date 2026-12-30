@@ -52,12 +52,23 @@ do site e encaminha cookies de sessão com segurança.
 1. A pessoa executa `/vincular`; o bot responde em mensagem privada com um link
    exclusivo, associado àquela conta Discord e válido por 15 minutos.
 2. O site troca o ticket de uso único por uma sessão segura e pede o username
-   Roblox.
-3. A pessoa coloca o código temporário na bio pública do Roblox.
-4. Ao confirmar no site, o bot consulta a bio, confirma o perfil no Sniper Duels
-   usando sua própria sessão autenticada e salva o vínculo.
+   Roblox, mostra o avatar e fornece o código temporário.
+3. A pessoa adiciona o código à bio pública do Roblox pelo link de edição
+   mostrado nessa etapa.
+4. O site fornece o link de cadastro do Sniper Duels. Depois de criar o perfil,
+   a pessoa volta e confirma; só então o bot consulta a bio, verifica o cadastro
+   no Sniper Duels e salva o vínculo.
 5. O site confirma que deu certo; a pessoa pode fechar a guia.
 
 O inventário Roblox não precisa estar público. Tickets e tentativas ficam em
 memória e deixam de valer se o bot reiniciar; nesse caso, execute `/vincular`
 novamente.
+
+## Demonstração visual
+
+Abra `https://sniperduelssite.vercel.app/?demo=1` para percorrer a interface sem
+ticket ou bot. A demonstração não consulta o username digitado nem grava
+vínculos; ela mostra um avatar Roblox público de exemplo.
+
+Os avatares públicos são obtidos pela função Vercel `/api/avatar`, independente
+do bot, e ficam em cache por cinco minutos.
