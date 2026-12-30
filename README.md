@@ -73,4 +73,6 @@ cenário enviado como referência, uma abertura breve pela luneta, hitmarkers,
 notificações estilo killfeed e um cartão de operador verificado no sucesso.
 
 Os avatares públicos são obtidos pela função Vercel `/api/avatar`, independente
-do bot, e ficam em cache por cinco minutos.
+do bot, e exibidos pelo endpoint de imagem da mesma origem `/api/avatar-image`
+para evitar falhas de carregamento direto do CDN no navegador. As respostas
+ficam em cache por cinco minutos.

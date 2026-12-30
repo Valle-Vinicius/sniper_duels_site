@@ -204,7 +204,7 @@ function resetCharacter(hide = true) {
   trustList.hidden = false;
 }
 
-async function showCharacter(id, cardAvatar = null, cardFallback = null) {
+function showCharacter(id, cardAvatar = null, cardFallback = null) {
   const robloxId = String(id);
   if (!/^\d+$/.test(robloxId)) {
     console.warn("Avatar Roblox ignorado: ID inválido.");
@@ -215,62 +215,38 @@ async function showCharacter(id, cardAvatar = null, cardFallback = null) {
   character.hidden = false;
   characterImage.hidden = true;
   characterSilhouette.hidden = false;
+  const avatarUrl = new URL(
+    `/api/avatar-image?id=${encodeURIComponent(robloxId)}`,
+    location.href
+  );
 
-  try {
-    const result = await apiRequest(`/api/avatar?id=${encodeURIComponent(robloxId)}`);
+  characterImage.onload = () => {
     if (requestId !== characterRequestId) return;
-    if (!result.url) {
-      console.warn(`A API não retornou avatar para o ID Roblox ${robloxId}.`);
-      return;
-    }
-
-    const avatarUrl = new URL(result.url);
-    if (
-      avatarUrl.protocol !== "https:" ||
-      !(
-        avatarUrl.hostname === "rbxcdn.com" ||
-        avatarUrl.hostname.endsWith(".rbxcdn.com")
-      )
-    ) {
-      console.warn("A API retornou uma origem de avatar não permitida.");
-      return;
-    }
-
-    characterImage.onload = () => {
+    characterImage.hidden = false;
+    characterSilhouette.hidden = true;
+    trustList.hidden = true;
+  };
+  characterImage.onerror = () => {
+    if (requestId !== characterRequestId) return;
+    characterImage.hidden = true;
+    characterSilhouette.hidden = false;
+    trustList.hidden = false;
+    console.warn(`Não foi possível carregar o avatar Roblox ${robloxId}.`);
+  };
+  characterImage.src = avatarUrl.href;
+  if (cardAvatar) {
+    cardAvatar.onload = () => {
       if (requestId !== characterRequestId) return;
-      characterImage.hidden = false;
-      characterSilhouette.hidden = true;
-      trustList.hidden = true;
+      cardAvatar.hidden = false;
+      if (cardFallback) cardFallback.hidden = true;
     };
-    characterImage.onerror = () => {
+    cardAvatar.onerror = () => {
       if (requestId !== characterRequestId) return;
-      characterImage.hidden = true;
-      characterSilhouette.hidden = false;
-      trustList.hidden = false;
-      console.warn(`Não foi possível carregar o avatar Roblox ${robloxId}.`);
+      cardAvatar.hidden = true;
+      if (cardFallback) cardFallback.hidden = false;
+      console.warn(`Não foi possível carregar o avatar Roblox ${robloxId} no cartão.`);
     };
-    characterImage.src = avatarUrl.href;
-    if (cardAvatar) {
-      cardAvatar.onload = () => {
-        if (requestId !== characterRequestId) return;
-        cardAvatar.hidden = false;
-        if (cardFallback) cardFallback.hidden = true;
-      };
-      cardAvatar.onerror = () => {
-        if (requestId !== characterRequestId) return;
-        cardAvatar.hidden = true;
-        if (cardFallback) cardFallback.hidden = false;
-        console.warn(`Não foi possível carregar o avatar Roblox ${robloxId} no cartão.`);
-      };
-      cardAvatar.src = avatarUrl.href;
-    }
-  } catch (error) {
-    if (requestId === characterRequestId) {
-      characterImage.hidden = true;
-      characterSilhouette.hidden = false;
-      trustList.hidden = false;
-    }
-    console.warn("Falha ao carregar o personagem Roblox.", error);
+    cardAvatar.src = avatarUrl.href;
   }
 }
 
